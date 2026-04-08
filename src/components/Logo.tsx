@@ -10,7 +10,7 @@ const Logo = () => {
       <img className="h-20 max-sm:h-11" src={image} alt="" />
       <h1 className="text-yellow-400 font-extrabold indie-flower-regular text-3xl max-sm:text-xl font-serif text-shadow-md text-shadow-black">
         <span className="font-extrabold indie-flower-regular text-3xl max-sm:text-xl font-serif text-shadow-md text-shadow-black text-white">
-          Pokie
+          Poki
         </span>
         Dex
       </h1>

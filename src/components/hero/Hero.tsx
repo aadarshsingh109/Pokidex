@@ -56,7 +56,7 @@ const Hero = () => {
             }}
             className="px-3 w-30 py-1 rounded-2xl flex justify-center items-center bg-white/90 cursor-pointer"
           >
-            Types
+            Typessss
           </button>
           {showTypes && (
             <div className="absolute z-50 top-full mt-2">
