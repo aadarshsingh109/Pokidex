@@ -1,0 +1,15 @@
+.indie-flower-regular {
+    font-family: "Archivo Black", sans-serif;
+        font-weight: 900;
+        font-style: normal;
+}
+
+.card-hover {
+    transition: all 0.2s ease-in-out;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.card-hover:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+}
