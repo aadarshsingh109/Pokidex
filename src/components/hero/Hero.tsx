@@ -5,19 +5,21 @@ import PokemonCard from "./PokemonCard.tsx";
 import { useAppSelector, useAppDispatch } from "../../setup/store.ts";
 import { useParams } from "react-router-dom";
 import { setFalse } from "../../services/slices/category.ts";
+import { useGetAllPokemonQuery } from "../../services/request/request.ts"; // Update to your exact RTK Query slice path
 
 const Hero = () => {
   const { type } = useParams();
   const dispatch = useAppDispatch();
   const search = useAppSelector((state) => state.search.search);
   const isFlex = useAppSelector((state) => state.flex.isFlex);
-  const allData = useAppSelector((state) => state.allPokemon.list);
-  const isReady = useAppSelector((state) => state.allPokemon.isReady);
   const typeMap = useAppSelector((state) => state.types.typeMap);
   const { isXsm } = useBreakpoint();
   const [showTypes, setShowTypes] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [currentType, setCurrentType] = useState(type);
+
+  // Replaced AsyncThunk State Selection with RTK Query
+  const { data: pokemonResponse, isSuccess: isReady } = useGetAllPokemonQuery();
 
   const itemsPerPage = 20;
 
@@ -28,14 +30,19 @@ const Hero = () => {
   }
 
   const rawList = useMemo(() => {
+    const allData = pokemonResponse?.results ?? [];
     if (search) {
-      return allData.filter((p) => p.name.toLowerCase().includes(search));
+      return allData.filter((p: { name: string; url: string }) =>
+        p.name.toLowerCase().includes(search),
+      );
     }
     if (!type || type === "all") {
       return allData;
     }
-    return allData.filter((p) => typeMap[p.name]?.includes(type.toLowerCase()));
-  }, [allData, search, type, typeMap]);
+    return allData.filter((p: { name: string; url: string }) =>
+      typeMap[p.name]?.includes(type.toLowerCase()),
+    );
+  }, [pokemonResponse, search, type, typeMap]);
 
   const visibleList = rawList.slice(startIndex, startIndex + itemsPerPage);
   const totalPages = Math.ceil(rawList.length / itemsPerPage);
@@ -74,7 +81,7 @@ const Hero = () => {
               : `grid ${isXsm ? `grid-cols-1` : `grid-cols-5 max-2xl:grid-cols-4 max-xl:grid-cols-3 max-lg:grid-cols-2`}`
           } gap-5 pt-5 px-8 pb-6 w-full bg-neutral-300 overflow-visible`}
         >
-          {visibleList.map((p) => (
+          {visibleList.map((p: { name: string; url: string }) => (
             <PokemonCard
               key={p.name}
               name={p.name}

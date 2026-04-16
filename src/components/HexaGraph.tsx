@@ -1,6 +1,10 @@
 import { Radar, RadarChart, PolarGrid, PolarAngleAxis } from "recharts";
-type StatPoint = { stat: string; value: number };
-const HexaGraph = ({ data }: { data: StatPoint[] }) => {
+
+const HexaGraph = ({
+  data,
+}: {
+  data: { subject: string; value: number; fullMark: number }[];
+}) => {
   return (
     <>
       <RadarChart width={250} height={250} data={data}>

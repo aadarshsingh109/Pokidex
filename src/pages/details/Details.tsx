@@ -1,5 +1,4 @@
 import { useParams } from "react-router-dom";
-import { useEffect } from "react";
 import Navbar from "../../components/navbar/Navbar";
 import Statbar from "../../components/Statbar";
 import HexaGraph from "../../components/HexaGraph";
@@ -7,19 +6,39 @@ import Hero2 from "../../components/hero2/Hero2";
 import Profile from "../../components/profile/Profile";
 import { typeColors } from "../../setup/typeColors";
 import PokemonCard from "../../components/hero/PokemonCard";
-import { useAppDispatch, useAppSelector } from "../../setup/store";
-import { fetchPokemonDetails } from "../../services/asyncThunk/idData.ts";
+import { useAppSelector } from "../../setup/store";
+import {
+  useGetPokemonByIdQuery,
+  useGetPokemonSpeciesQuery,
+} from "../../services/request/request";
+
+interface FlavorTextEntry {
+  flavor_text: string;
+  language: { name: string; url?: string };
+  version: { name: string; url?: string };
+}
+
+interface Genus {
+  genus: string;
+  language: { name: string; url?: string };
+}
+
+interface RelatedPokemon {
+  name: string;
+  url: string;
+}
 
 const Details = () => {
   const { id } = useParams();
-  const dispatch = useAppDispatch();
-  const { data, isLoading, error } = useAppSelector((state) => state.details);
   const typeMap = useAppSelector((state) => state.types.typeMap);
-  console.log(data);
 
-  useEffect(() => {
-    if (id) dispatch(fetchPokemonDetails(Number(id)));
-  }, [id, dispatch]);
+  const { data, isLoading, error } = useGetPokemonByIdQuery(Number(id), {
+    skip: !id,
+  });
+
+  const { data: speciesData } = useGetPokemonSpeciesQuery(Number(id), {
+    skip: !id,
+  });
 
   if (isLoading)
     return (
@@ -36,17 +55,37 @@ const Details = () => {
     );
 
   const types = data.types.map((t) => ({
-    name: t.name,
-    color: typeColors[t.name] ?? "bg-gray-400",
+    name: t.type.name,
+    color: typeColors[t.type.name] ?? "bg-gray-400",
   }));
 
-  const primaryColor = typeColors[data.primaryTypeName] ?? "bg-gray-400";
-  const number = `#${String(id).padStart(3, "0")}`;
+  const primaryTypeName = data.types[0]?.type.name;
+  const primaryColor = typeColors[primaryTypeName] ?? "bg-gray-400";
+  const number = `#${String(data.id).padStart(3, "0")}`;
 
-  const weaknesses = data.weaknesses.map((t) => ({
-    name: t.name,
-    color: typeColors[t.name] ?? "bg-gray-400",
+  const weaknesses: { name: string; color: string }[] = [];
+
+  const description =
+    speciesData?.flavor_text_entries
+      ?.find((f: FlavorTextEntry) => f.language.name === "en")
+      ?.flavor_text.replace(/[\n\f\r]/g, " ") || "No description available.";
+
+  const category =
+    speciesData?.genera?.find((g: Genus) => g.language.name === "en")?.genus ||
+    "Unknown";
+
+  const gender =
+    speciesData?.gender_rate === -1 ? "Genderless" : "Male / Female";
+
+  const abilities = data.abilities.map((a) => a.ability.name);
+
+  const radarData = data.stats.map((s) => ({
+    subject: s.stat.name,
+    value: s.base_stat,
+    fullMark: 255,
   }));
+
+  const relatedPokemon: RelatedPokemon[] = [];
 
   return (
     <>
@@ -57,25 +96,28 @@ const Details = () => {
           number={number}
           name={data.name}
           types={types}
-          image={data.gifUrl}
+          image={
+            data.sprites?.other?.["official-artwork"]?.front_default ||
+            data.sprites?.front_default
+          }
         />
 
         <div className="px-5 py-6 max-w-4xl mx-auto space-y-5">
           <div className="bg-white rounded-2xl p-5 shadow-sm border border-neutral-200">
             <p className="text-gray-600 text-sm leading-relaxed italic">
-              "{data.description}"
+              "{description}"
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <Profile
               pokemon={{
-                height: data.height,
-                weight: data.weight,
-                category: data.category,
-                gender: data.gender,
+                height: `${data.height / 10} m`,
+                weight: `${data.weight / 10} kg`,
+                category: category,
+                gender: gender,
               }}
-              abilities={data.abilities}
+              abilities={abilities}
               weaknesses={weaknesses}
             />
 
@@ -83,24 +125,28 @@ const Details = () => {
               <h2 className="font-black text-gray-800 text-lg self-start mb-3">
                 Stats Radar
               </h2>
-              <HexaGraph data={data.radarData} />
+              <HexaGraph data={radarData} />
             </div>
           </div>
 
           <div className="bg-white rounded-2xl p-5 shadow-sm border border-neutral-200 space-y-3">
             <h2 className="font-black text-gray-800 text-lg">Base Stats</h2>
-            {Object.entries(data.stats).map(([key, value]) => (
-              <Statbar key={key} label={key} value={value} />
+            {data.stats.map((s) => (
+              <Statbar
+                key={s.stat.name}
+                label={s.stat.name}
+                value={s.base_stat}
+              />
             ))}
           </div>
 
-          {data.relatedPokemon.length > 0 && (
+          {relatedPokemon.length > 0 && (
             <div>
               <h2 className="font-black text-gray-800 text-lg mb-3">
                 Related Pokémon
               </h2>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                {data.relatedPokemon.map((p) => (
+                {relatedPokemon.map((p) => (
                   <PokemonCard
                     key={p.name}
                     name={p.name}
