@@ -5,21 +5,24 @@ import PokemonCard from "./PokemonCard.tsx";
 import { useAppSelector, useAppDispatch } from "../../setup/store.ts";
 import { useParams } from "react-router-dom";
 import { setFalse } from "../../services/slices/category.ts";
-import { useGetAllPokemonQuery } from "../../services/request/request.ts"; // Update to your exact RTK Query slice path
+import { useGetAllPokemonQuery, useGetPokemonByTypeQuery } from "../../services/request/request.ts";
 
 const Hero = () => {
   const { type } = useParams();
   const dispatch = useAppDispatch();
   const search = useAppSelector((state) => state.search.search);
   const isFlex = useAppSelector((state) => state.flex.isFlex);
-  const typeMap = useAppSelector((state) => state.types.typeMap);
   const { isXsm } = useBreakpoint();
   const [showTypes, setShowTypes] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [currentType, setCurrentType] = useState(type);
 
-  // Replaced AsyncThunk State Selection with RTK Query
   const { data: pokemonResponse, isSuccess: isReady } = useGetAllPokemonQuery();
+
+  const hasTypeFilter = !!type && type !== "all";
+  const { data: typeData } = useGetPokemonByTypeQuery(type!, {
+    skip: !hasTypeFilter,
+  });
 
   const itemsPerPage = 20;
 
@@ -29,6 +32,11 @@ const Hero = () => {
     setCurrentPage(1);
   }
 
+  const typePokemonNames = useMemo(() => {
+    if (!typeData) return new Set<string>();
+    return new Set(typeData.pokemon.map((p) => p.pokemon.name));
+  }, [typeData]);
+
   const rawList = useMemo(() => {
     const allData = pokemonResponse?.results ?? [];
     if (search) {
@@ -36,13 +44,13 @@ const Hero = () => {
         p.name.toLowerCase().includes(search),
       );
     }
-    if (!type || type === "all") {
+    if (!hasTypeFilter) {
       return allData;
     }
     return allData.filter((p: { name: string; url: string }) =>
-      typeMap[p.name]?.includes(type.toLowerCase()),
+      typePokemonNames.has(p.name),
     );
-  }, [pokemonResponse, search, type, typeMap]);
+  }, [pokemonResponse, search, hasTypeFilter, typePokemonNames]);
 
   const visibleList = rawList.slice(startIndex, startIndex + itemsPerPage);
   const totalPages = Math.ceil(rawList.length / itemsPerPage);
@@ -87,7 +95,6 @@ const Hero = () => {
               name={p.name}
               url={p.url}
               isFlex={isFlex}
-              types={typeMap[p.name] ?? []}
             />
           ))}
 

@@ -6,10 +6,10 @@ import Hero2 from "../../components/hero2/Hero2";
 import Profile from "../../components/profile/Profile";
 import { typeColors } from "../../setup/typeColors";
 import PokemonCard from "../../components/hero/PokemonCard";
-import { useAppSelector } from "../../setup/store";
 import {
   useGetPokemonByIdQuery,
   useGetPokemonSpeciesQuery,
+  useGetPokemonByTypeQuery,
 } from "../../services/request/request";
 
 interface FlavorTextEntry {
@@ -23,14 +23,8 @@ interface Genus {
   language: { name: string; url?: string };
 }
 
-interface RelatedPokemon {
-  name: string;
-  url: string;
-}
-
 const Details = () => {
   const { id } = useParams();
-  const typeMap = useAppSelector((state) => state.types.typeMap);
 
   const { data, isLoading, error } = useGetPokemonByIdQuery(Number(id), {
     skip: !id,
@@ -39,6 +33,14 @@ const Details = () => {
   const { data: speciesData } = useGetPokemonSpeciesQuery(Number(id), {
     skip: !id,
   });
+
+  const primaryTypeName = data?.types[0]?.type.name ?? "";
+
+  const { data: typeData } = useGetPokemonByTypeQuery(primaryTypeName, {
+    skip: !primaryTypeName,
+  });
+
+
 
   if (isLoading)
     return (
@@ -59,11 +61,14 @@ const Details = () => {
     color: typeColors[t.type.name] ?? "bg-gray-400",
   }));
 
-  const primaryTypeName = data.types[0]?.type.name;
   const primaryColor = typeColors[primaryTypeName] ?? "bg-gray-400";
   const number = `#${String(data.id).padStart(3, "0")}`;
 
-  const weaknesses: { name: string; color: string }[] = [];
+  const weaknesses: { name: string; color: string }[] =
+    typeData?.damage_relations?.double_damage_from?.map((t) => ({
+      name: t.name,
+      color: typeColors[t.name] ?? "bg-gray-400",
+    })) ?? [];
 
   const description =
     speciesData?.flavor_text_entries
@@ -85,7 +90,11 @@ const Details = () => {
     fullMark: 255,
   }));
 
-  const relatedPokemon: RelatedPokemon[] = [];
+  const relatedPokemon =
+    typeData?.pokemon
+      ?.filter((p) => p.pokemon.name !== data.name)
+      .slice(0, 4)
+      .map((p) => p.pokemon) ?? [];
 
   return (
     <>
@@ -152,7 +161,6 @@ const Details = () => {
                     name={p.name}
                     url={p.url}
                     isFlex={false}
-                    types={typeMap[p.name] ?? []}
                   />
                 ))}
               </div>

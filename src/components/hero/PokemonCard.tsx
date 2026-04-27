@@ -1,6 +1,7 @@
 import Box from "../box/Box.tsx";
 import { typeColors } from "../../setup/typeColors.ts";
 import { useAppSelector } from "../../setup/store.ts";
+import { useGetPokemonByIdQuery } from "../../services/request/request.ts";
 
 type PokemonCardProps = {
   name: string;
@@ -11,9 +12,12 @@ type PokemonCardProps = {
 
 const PokemonCard = ({ name, url, types }: PokemonCardProps) => {
   const isFlex = useAppSelector((state) => state.flex.isFlex);
-  const id = url.split("/").filter(Boolean).pop();
+  const id = url.split("/").filter(Boolean).pop()!;
 
-  const mappedTypes = (types ?? []).map((t) => ({
+  const { data } = useGetPokemonByIdQuery(id);
+
+  const resolvedTypes = types ?? data?.types.map((t) => t.type.name) ?? [];
+  const mappedTypes = resolvedTypes.map((t) => ({
     name: t,
     color: typeColors[t] ?? "bg-gray-400",
   }));
